@@ -749,7 +749,7 @@ def get_ttest_info_from_stats(
     """
     compound_se: float = np.sqrt(var_a / n_obs_a + var_b / n_obs_b)
     denominator: float = (var_a / n_obs_a) ** 2 / (n_obs_a - 1) + (var_b / n_obs_b) ** 2 / (n_obs_b - 1)
-    dim: float = compound_se**2 / denominator
+    dim: float = compound_se**4 / denominator
     quantiles: np.ndarray = sps.t.ppf(1 - alpha / 2, df=dim)
     return quantiles, compound_se
 

@@ -3,10 +3,12 @@ from typing import List, Tuple
 import numpy as np
 import pandas as pd
 import pytest
+import scipy.stats as sps
 
 from ambrosia.tester import Tester, test
 from ambrosia.tools import multitest as mt
 from ambrosia.tools.stat_criteria import TtestIndCriterion, TtestRelCriterion
+from ambrosia.tools.theoretical_tools import get_ttest_info
 
 
 def check_eq(a: float, b: float, eps: float = 1e-5) -> bool:
@@ -826,3 +828,17 @@ def test_correction_alias_through_tester():
     alias = tester.run("absolute", "theory", correction_method="bh", as_table=True)["pvalue"].values
     canonical = tester.run("absolute", "theory", correction_method="fdr_bh", as_table=True)["pvalue"].values
     np.testing.assert_allclose(alias, canonical, atol=1e-12)
+
+
+@pytest.mark.unit
+def test_welch_quantiles_use_welch_satterthwaite_dof():
+    """
+    The interval must agree with scipy for unequal variances.
+    """
+    group_a = np.array([0, 3, 6, 9, 12], dtype=float)
+    group_b = np.array([13.8, 15.6, 17.4, 19.2, 21], dtype=float)
+    quantiles, std_error = get_ttest_info(group_a, group_b, np.array([0.05]))
+    reference = sps.ttest_ind(group_b, group_a, equal_var=False).confidence_interval(0.95)
+    effect = group_b.mean() - group_a.mean()
+    assert np.allclose(effect - quantiles * std_error, reference.low)
+    assert np.allclose(effect + quantiles * std_error, reference.high)
